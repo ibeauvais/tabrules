@@ -46,6 +46,15 @@ describe("exactHostnameMatcher", () => {
     });
   });
 
+  it("passes the close duplicates option to the group", () => {
+    expect(
+      match(
+        [rule({ pattern: "github.com", closeDuplicates: true })],
+        "https://github.com/",
+      ),
+    ).toEqual({ key: "rule:r1", title: "github.com", closeDuplicates: true });
+  });
+
   it("matches the full hostname only, not subdomains or parents", () => {
     const rules = [rule({ pattern: "github.com" })];
 
@@ -96,6 +105,16 @@ describe("catchAllMatcher", () => {
     expect(match(rules, "https://docs.google.com./")?.key).toBe(
       "hostname:docs.google.com",
     );
+  });
+
+  it("passes the close duplicates option to every hostname group", () => {
+    expect(
+      match([rule({ closeDuplicates: true })], "https://github.com/"),
+    ).toEqual({
+      key: "hostname:github.com",
+      title: "github.com",
+      closeDuplicates: true,
+    });
   });
 
   it("returns null for a URL without hostname", () => {

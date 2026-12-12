@@ -29,6 +29,10 @@ const regexHelp = requireElement("regex-help", HTMLParagraphElement);
 const patternInput = requireElement("pattern", HTMLInputElement);
 const groupTitleInput = requireElement("group-title", HTMLInputElement);
 const colorSelect = requireElement("color", HTMLSelectElement);
+const closeDuplicatesInput = requireElement(
+  "close-duplicates",
+  HTMLInputElement,
+);
 const submitButton = requireElement("submit", HTMLButtonElement);
 const cancelButton = requireElement("cancel-edit", HTMLButtonElement);
 const formError = requireElement("form-error", HTMLParagraphElement);
@@ -98,6 +102,7 @@ const startEditing = (rule: Rule): void => {
   patternInput.value = rule.pattern;
   groupTitleInput.value = rule.groupTitle ?? "";
   colorSelect.value = rule.color ?? "";
+  closeDuplicatesInput.checked = rule.closeDuplicates ?? false;
   formTitle.textContent = "Edit rule";
   submitButton.textContent = "Save rule";
   cancelButton.hidden = false;
@@ -184,6 +189,10 @@ const renderRow = (
     rule.color ?? "Automatic",
   ]);
 
+  const duplicatesCell = rule.closeDuplicates
+    ? createElement("td", { text: "Closed" })
+    : createElement("td", { className: "muted", text: "Kept" });
+
   const editButton = createElement("button", {
     className: "link",
     text: "Edit",
@@ -214,6 +223,7 @@ const renderRow = (
     patternCell,
     titleCell,
     colorCell,
+    duplicatesCell,
     createElement("td", { className: "row-actions" }, [
       moveButton(rule, label, -1, index === 0),
       moveButton(rule, label, 1, index === rules.length - 1),
@@ -304,6 +314,7 @@ form.addEventListener("submit", (event) => {
       patternInput: patternInput.value,
       groupTitle: groupTitleInput.value,
       color: isTabGroupColor(colorSelect.value) ? colorSelect.value : "",
+      closeDuplicates: closeDuplicatesInput.checked,
     },
     {
       id: editedRule?.id ?? crypto.randomUUID(),

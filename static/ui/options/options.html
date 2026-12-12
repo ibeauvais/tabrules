@@ -61,6 +61,13 @@
             <code>. [ ] ( ) | * + ? {n,m} ^ $ \d \w</code>. Lowercase only, no
             backreferences or lookarounds.
           </p>
+          <label class="option">
+            <input id="close-duplicates" type="checkbox" />
+            <span>
+              Close duplicate tabs: when a page is already open in this group,
+              the older tab is closed.
+            </span>
+          </label>
           <p id="form-error" class="error" role="alert" hidden></p>
           <div class="actions">
             <button id="submit" type="submit">Add rule</button>
@@ -104,6 +111,7 @@
               <th scope="col">Pattern</th>
               <th scope="col">Group title</th>
               <th scope="col">Color</th>
+              <th scope="col">Duplicates</th>
               <th scope="col"><span class="visually-hidden">Actions</span></th>
             </tr>
           </thead>

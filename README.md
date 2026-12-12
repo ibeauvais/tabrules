@@ -44,6 +44,12 @@ Click the TabRules icon, then **Manage rules**.
 - **Regular expressions** are tested against the hostname only. Supported
   syntax: `. [ ] ( ) | * + ? {n,m} ^ $ \d \w`, lowercase only. Backreferences
   and lookarounds are not supported.
+- **Close duplicate tabs**, per rule: when a page opens in a group where it is
+  already open, the older tab is closed. Two tabs are duplicates when their
+  addresses are identical, including the query string and the `#fragment`.
+  Only tabs in that group are compared. The option is off by default: an
+  extension closes a tab without the "Leave site?" prompt, so unsaved changes
+  in the older tab are lost.
 - **Pause** grouping at any time with the switch in the popup.
 - **Back up or share** your rules with **Export** and **Import**.
 

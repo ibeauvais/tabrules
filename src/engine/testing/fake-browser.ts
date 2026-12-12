@@ -49,6 +49,26 @@ export class FakeBrowser implements BrowserTabs {
     return Promise.resolve([...this.tabs.values()].map((tab) => ({ ...tab })));
   }
 
+  listGroupTabs(groupId: number): Promise<TabInfo[]> {
+    this.reads.push(`listGroupTabs ${String(groupId)}`);
+    return Promise.resolve(
+      [...this.tabs.values()]
+        .filter((tab) => tab.groupId === groupId)
+        .map((tab) => ({ ...tab })),
+    );
+  }
+
+  closeTabs(tabIds: number[]): Promise<void> {
+    return this.run(`closeTabs ${tabIds.join(",")}`, () => {
+      for (const tabId of tabIds) {
+        if (!this.tabs.delete(tabId)) {
+          throw new Error(`No tab with id: ${String(tabId)}.`);
+        }
+      }
+      this.removeEmptyGroups();
+    });
+  }
+
   addToGroup(tabIds: number[], groupId: number): Promise<void> {
     return this.run(
       `addToGroup ${tabIds.join(",")} -> ${String(groupId)}`,
@@ -115,6 +135,10 @@ export class FakeBrowser implements BrowserTabs {
       }
       tab.groupId = groupId;
     }
+    this.removeEmptyGroups();
+  }
+
+  private removeEmptyGroups(): void {
     const usedGroupIds = new Set(
       [...this.tabs.values()].map((tab) => tab.groupId),
     );

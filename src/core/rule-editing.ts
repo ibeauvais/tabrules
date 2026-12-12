@@ -16,6 +16,7 @@ export interface RuleDraft {
   patternInput: string;
   groupTitle: string;
   color: TabGroupColor | "";
+  closeDuplicates: boolean;
 }
 
 export type DraftResult =
@@ -97,6 +98,9 @@ export const ruleFromDraft = (
   }
   if (draft.color !== "") {
     rule.color = draft.color;
+  }
+  if (draft.closeDuplicates) {
+    rule.closeDuplicates = true;
   }
   return { ok: true, rule };
 };

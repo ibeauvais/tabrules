@@ -30,6 +30,13 @@
   font-weight: 600;
 }
 
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .actions {
   display: flex;
   gap: 8px;

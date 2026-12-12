@@ -93,18 +93,22 @@ export const createGrouper = ({
     return adoptedGroupId;
   };
 
-  const moveBucket = async ({ windowId, target, tabs: bucketTabs }: Bucket) => {
+  const moveBucket = async ({
+    windowId,
+    target,
+    tabs: bucketTabs,
+  }: Bucket): Promise<number> => {
     const groupId = await findGroup(windowId, target);
     const tabIds = bucketTabs
       .filter((tab) => tab.groupId !== groupId)
       .map((tab) => tab.id);
-    if (tabIds.length === 0) {
-      return;
-    }
     if (groupId !== undefined) {
+      if (tabIds.length === 0) {
+        return groupId;
+      }
       try {
         await tabs.addToGroup(tabIds, groupId);
-        return;
+        return groupId;
       } catch (error) {
         if (!isMissingObjectError(error, "group")) {
           throw error;
@@ -120,6 +124,36 @@ export const createGrouper = ({
         : { title: target.title, color: target.color },
     );
     await managedGroups.add({ groupId: newGroupId, windowId, key: target.key });
+    return newGroupId;
+  };
+
+  const closeDuplicates = async (
+    groupId: number,
+    arrivedTabs: readonly TabInfo[],
+  ) => {
+    const keptTabIdByUrl = new Map<string, number>();
+    for (const tab of arrivedTabs) {
+      keptTabIdByUrl.set(
+        tab.url,
+        Math.max(tab.id, keptTabIdByUrl.get(tab.url) ?? tab.id),
+      );
+    }
+    const duplicateTabIds = (await tabs.listGroupTabs(groupId))
+      .filter((tab) => {
+        const keptTabId = keptTabIdByUrl.get(tab.url);
+        return keptTabId !== undefined && keptTabId !== tab.id;
+      })
+      .map((tab) => tab.id);
+    if (duplicateTabIds.length > 0) {
+      await tabs.closeTabs(duplicateTabIds);
+    }
+  };
+
+  const applyBucket = async (bucket: Bucket) => {
+    const groupId = await moveBucket(bucket);
+    if (bucket.target.closeDuplicates) {
+      await closeDuplicates(groupId, bucket.tabs);
+    }
   };
 
   const ignoringClosedTabs = async (operation: () => Promise<void>) => {
@@ -145,7 +179,7 @@ export const createGrouper = ({
     const results = await Promise.allSettled(
       [...bucketsSharingTitle.values()].map(async (sameTitleBuckets) => {
         for (const bucket of sameTitleBuckets) {
-          await ignoringClosedTabs(() => moveBucket(bucket));
+          await ignoringClosedTabs(() => applyBucket(bucket));
         }
       }),
     );

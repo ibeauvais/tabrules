@@ -32,6 +32,16 @@ describe("regexMatcher", () => {
     }
   });
 
+  it("passes the close duplicates option to the group", () => {
+    expect(
+      match([rule({ closeDuplicates: true })], "https://mail.google.com/"),
+    ).toEqual({
+      key: "rule:r1",
+      title: "(^|\\.)google\\.com$",
+      closeDuplicates: true,
+    });
+  });
+
   it("tests the hostname only, not the path or query", () => {
     expect(match([rule()], "https://evil.test/google.com")).toBeNull();
     expect(match([rule()], "https://evil.test/?q=.google.com")).toBeNull();

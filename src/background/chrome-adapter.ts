@@ -39,6 +39,13 @@ export const chromeTabs: BrowserTabs = {
     const tabs = await chrome.tabs.query({});
     return tabs.map(toTabInfo).filter((tab) => tab !== null);
   },
+  async listGroupTabs(groupId) {
+    const tabs = await chrome.tabs.query({ groupId });
+    return tabs.map(toTabInfo).filter((tab) => tab !== null);
+  },
+  async closeTabs(tabIds) {
+    await chrome.tabs.remove(toNonEmpty(tabIds));
+  },
   async addToGroup(tabIds, groupId) {
     await chrome.tabs.group({ groupId, tabIds: toNonEmpty(tabIds) });
   },

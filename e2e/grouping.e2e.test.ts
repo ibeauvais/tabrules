@@ -158,6 +158,56 @@ describe("grouping in Chrome", () => {
       ]);
   });
 
+  it("closes the older tab when the same page opens again in a group with the option", async () => {
+    await harness.setStorage({
+      rules: [
+        {
+          id: "alpha",
+          type: "hostname",
+          pattern: "alpha.test",
+          groupTitle: "Alpha",
+          closeDuplicates: true,
+          enabled: true,
+        },
+      ],
+    });
+    const olderTabId = await harness.openTab(
+      harness.urlFor("alpha.test", "/a"),
+    );
+    await harness.openTab(harness.urlFor("alpha.test", "/b"));
+    await harness.waitForGroups(
+      (current) => current[0]?.hostnames.length === 2,
+    );
+
+    const newerTabId = await harness.openTab(
+      harness.urlFor("alpha.test", "/a"),
+    );
+
+    await expect
+      .poll(
+        () =>
+          harness.worker.evaluate(async () =>
+            (await chrome.tabs.query({ url: "http://alpha.test/*" }))
+              .map((tab) => tab.id)
+              .sort(),
+          ),
+        POLL_OPTIONS,
+      )
+      .not.toContain(olderTabId);
+    expect(await harness.readGroups()).toEqual([
+      expect.objectContaining({
+        title: "Alpha",
+        hostnames: ["alpha.test", "alpha.test"],
+      }),
+    ]);
+    expect(
+      await harness.worker.evaluate(
+        async (tabId) => (await chrome.tabs.get(tabId)).groupId !== -1,
+        newerTabId,
+      ),
+    ).toBe(true);
+  });
+
   it("pauses grouping when switched off and catches up when switched on", async () => {
     await harness.setStorage({ enabled: false, rules: [catchAllRule] });
     await harness.openTab(harness.urlFor("alpha.test"));

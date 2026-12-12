@@ -127,6 +127,7 @@ describe("ruleFromDraft", () => {
     patternInput: "github.com",
     groupTitle: "",
     color: "",
+    closeDuplicates: false,
     ...overrides,
   });
   const identity = { id: "new", enabled: true };
@@ -169,6 +170,21 @@ describe("ruleFromDraft", () => {
         groupTitle: "Code",
         color: "blue",
         enabled: false,
+      },
+    });
+  });
+
+  it("keeps the close duplicates option only when it is checked", () => {
+    expect(
+      ruleFromDraft(draft({ closeDuplicates: true }), identity, []),
+    ).toEqual({
+      ok: true,
+      rule: {
+        id: "new",
+        type: "hostname",
+        pattern: "github.com",
+        closeDuplicates: true,
+        enabled: true,
       },
     });
   });
