@@ -12,6 +12,13 @@ All notable changes to this project are documented here. The format follows
   it is already open, the older tab is closed. Off by default, and no new
   permission is required.
 
+### Fixed
+
+- Open tabs are grouped according to the rules when the extension is
+  installed, updated or reloaded, instead of waiting for each tab to navigate.
+- A saved rule with a field this version does not know, written by a newer
+  version, is applied without that field instead of being ignored.
+
 ## [1.0.0] - 2026-11-09
 
 ### Added
