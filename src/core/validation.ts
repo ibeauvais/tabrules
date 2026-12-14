@@ -1,4 +1,8 @@
-import { compileHostnameRegex } from "./hostname-regex.js";
+import {
+  compileHostnameRegex,
+  compileUrlRegex,
+  type RegexCompileResult,
+} from "./hostname-regex.js";
 import {
   CATCH_ALL_PATTERN,
   isTabGroupColor,
@@ -10,6 +14,7 @@ export const LIMITS = {
   maxRules: 500,
   maxIdLength: 64,
   maxPatternLength: 253,
+  maxUrlPatternLength: 500,
   maxGroupTitleLength: 100,
 } as const;
 
@@ -51,16 +56,26 @@ export const isValidHostnamePattern = (pattern: string): boolean =>
 export const isValidGroupTitle = (title: string): boolean =>
   title.length <= LIMITS.maxGroupTitleLength && !CONTROL_CHARACTERS.test(title);
 
-export const regexPatternError = (pattern: string): string | null => {
+const compiledPatternError = (
+  pattern: string,
+  maxLength: number,
+  compile: (source: string) => RegexCompileResult,
+): string | null => {
   if (pattern === "") {
     return "must not be empty";
   }
-  if (pattern.length > LIMITS.maxPatternLength) {
-    return `must be at most ${String(LIMITS.maxPatternLength)} characters`;
+  if (pattern.length > maxLength) {
+    return `must be at most ${String(maxLength)} characters`;
   }
-  const result = compileHostnameRegex(pattern);
+  const result = compile(pattern);
   return result.ok ? null : result.error;
 };
+
+export const regexPatternError = (pattern: string): string | null =>
+  compiledPatternError(pattern, LIMITS.maxPatternLength, compileHostnameRegex);
+
+export const urlPatternError = (pattern: string): string | null =>
+  compiledPatternError(pattern, LIMITS.maxUrlPatternLength, compileUrlRegex);
 
 const patternError = (type: RuleType, pattern: unknown): string | null => {
   if (typeof pattern !== "string") {
@@ -68,6 +83,9 @@ const patternError = (type: RuleType, pattern: unknown): string | null => {
   }
   if (type === "regex") {
     return regexPatternError(pattern);
+  }
+  if (type === "url") {
+    return urlPatternError(pattern);
   }
   return isValidHostnamePattern(pattern)
     ? null
@@ -159,7 +177,11 @@ const parseRule = (
     errors.push(`${path}: must be an object`);
     return null;
   }
-  if (value.type === "hostname" || value.type === "regex") {
+  if (
+    value.type === "hostname" ||
+    value.type === "regex" ||
+    value.type === "url"
+  ) {
     return parseRuleRecord(value.type, value, path, errors, unknownFields);
   }
   errors.push(`${path}.type: unknown rule type`);

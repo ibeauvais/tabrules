@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-14_
 
 TabRules collects no data. It sends nothing anywhere.
 
@@ -9,10 +9,14 @@ TabRules collects no data. It sends nothing anywhere.
 - **Tab addresses.** To decide which group a tab belongs to, TabRules reads the
   address of your tabs. Only the hostname, such as `github.com`, is used. It is
   compared with your rules in memory and is never stored, logged or sent.
-- **Full tab addresses, only if you enable "Close duplicate tabs" on a rule.**
-  When a tab joins that rule's group, its full address is compared with the
-  addresses of the other tabs in the same group, in memory only, to close the
-  older tab showing the same page. Addresses are never stored, logged or sent.
+- **Full tab addresses, only for some rules.** A "Full address" rule compares
+  its pattern with the whole address of your tabs, including the path of local
+  files (`file://`), which can contain your user name. With "Close duplicate
+  tabs" enabled on a rule, the full address of a tab joining that rule's group
+  is compared with the other tabs of the same group, to close the older tab
+  showing the same page. In both cases, addresses are used in memory only and
+  are never stored, logged or sent. TabRules never reads the content of local
+  files.
 - **Your rules.** The rules you create are saved with `chrome.storage.local`, on
   your device only. They are not synchronized with your Google account.
 - **Groups it created.** To know which groups it manages, TabRules keeps their

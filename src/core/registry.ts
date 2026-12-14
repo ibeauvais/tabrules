@@ -6,9 +6,8 @@ import type {
 } from "./matcher.js";
 import { catchAllMatcher, exactHostnameMatcher } from "./matchers/hostname.js";
 import { regexMatcher } from "./matchers/regex.js";
-import type { HostnameRule, RegexRule, Rule } from "./rule.js";
-
-const SUPPORTED_PROTOCOLS = new Set(["http:", "https:"]);
+import { urlMatcher } from "./matchers/url.js";
+import type { HostnameRule, RegexRule, Rule, UrlRule } from "./rule.js";
 
 export interface CompiledRules {
   match(url: string): GroupTarget | null;
@@ -26,13 +25,22 @@ export const compileRules = (rules: readonly Rule[]): CompiledRules => {
   const hostnameRules = rankedRules.filter(
     isRankedOfType<HostnameRule>("hostname"),
   );
-  const compiledMatchers: CompiledMatcher[] = [
+  const compiledUrlMatcher = urlMatcher.compile(
+    rankedRules.filter(isRankedOfType<UrlRule>("url")),
+  );
+  const webMatchers: readonly CompiledMatcher[] = [
     exactHostnameMatcher.compile(hostnameRules),
     regexMatcher.compile(
       rankedRules.filter(isRankedOfType<RegexRule>("regex")),
     ),
+    compiledUrlMatcher,
     catchAllMatcher.compile(hostnameRules),
   ];
+  const matchersByProtocol = new Map<string, readonly CompiledMatcher[]>([
+    ["http:", webMatchers],
+    ["https:", webMatchers],
+    ["file:", [compiledUrlMatcher]],
+  ]);
 
   return {
     match(url) {
@@ -40,11 +48,12 @@ export const compileRules = (rules: readonly Rule[]): CompiledRules => {
         return null;
       }
       const parsedUrl = new URL(url);
-      if (!SUPPORTED_PROTOCOLS.has(parsedUrl.protocol)) {
+      const matchers = matchersByProtocol.get(parsedUrl.protocol);
+      if (matchers === undefined) {
         return null;
       }
       let best: Candidate | null = null;
-      for (const matcher of compiledMatchers) {
+      for (const matcher of matchers) {
         const found = matcher.match(parsedUrl);
         if (found && (best === null || found.priority < best.priority)) {
           best = found;

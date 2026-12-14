@@ -9,6 +9,7 @@ import {
   isValidHostnamePattern,
   LIMITS,
   regexPatternError,
+  urlPatternError,
 } from "./validation.js";
 
 export interface RuleDraft {
@@ -46,13 +47,23 @@ export const normalizeHostnameInput = (input: string): string | null => {
     : null;
 };
 
+const regexFromDraft = (
+  patternInput: string,
+  patternError: (pattern: string) => string | null,
+): PatternResult => {
+  const pattern = patternInput.trim();
+  const error = patternError(pattern);
+  return error === null
+    ? { ok: true, pattern }
+    : { ok: false, error: `Invalid regular expression: ${error}.` };
+};
+
 const patternFromDraft = (draft: RuleDraft): PatternResult => {
   if (draft.matchType === "regex") {
-    const pattern = draft.patternInput.trim();
-    const error = regexPatternError(pattern);
-    return error === null
-      ? { ok: true, pattern }
-      : { ok: false, error: `Invalid regular expression: ${error}.` };
+    return regexFromDraft(draft.patternInput, regexPatternError);
+  }
+  if (draft.matchType === "url") {
+    return regexFromDraft(draft.patternInput, urlPatternError);
   }
   const pattern = normalizeHostnameInput(draft.patternInput);
   return pattern === null

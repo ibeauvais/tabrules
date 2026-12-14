@@ -30,6 +30,7 @@
               <select id="match-type">
                 <option value="hostname">Exact hostname</option>
                 <option value="regex">Regular expression</option>
+                <option value="url">Full address (regex)</option>
               </select>
             </label>
             <label>
@@ -40,7 +41,7 @@
                 autocomplete="off"
                 spellcheck="false"
                 maxlength="2048"
-                aria-describedby="regex-help"
+                aria-describedby="regex-help url-help"
               />
             </label>
             <label>
@@ -60,6 +61,16 @@
             matches google.com and all its subdomains. Supported:
             <code>. [ ] ( ) | * + ? {n,m} ^ $ \d \w</code>. Lowercase only, no
             backreferences or lookarounds.
+          </p>
+          <p id="url-help" class="muted hint" hidden>
+            Tested against the full address, as shown in the address bar, for
+            example <code>https://github.com/org/repo?tab=1</code> or
+            <code>file:///Users/me/notes.html</code>. Local files are only
+            matched by this type of rule.
+            <code>^file:///Users/me/</code> matches every file in that folder.
+            Letters are case-sensitive and special characters are encoded: a
+            space is <code>%20</code>. Same syntax as regular expressions above,
+            upper case allowed.
           </p>
           <label class="option">
             <input id="close-duplicates" type="checkbox" />

@@ -105,6 +105,51 @@ describe("compileRules", () => {
     });
   });
 
+  describe("full address rules", () => {
+    const localFiles: Rule = {
+      id: "local",
+      type: "url",
+      pattern: "^file:///Users/me/",
+      enabled: true,
+    };
+
+    it("matches local files with a full address rule", () => {
+      expect(
+        compileRules([localFiles]).match("file:///Users/me/notes.html")?.key,
+      ).toBe("rule:local");
+    });
+
+    it("never matches local files with hostname rules", () => {
+      const compiled = compileRules([
+        rule(),
+        { id: "any", type: "regex", pattern: ".*", enabled: true },
+      ]);
+
+      expect(compiled.match("file:///Users/me/notes.html")).toBeNull();
+    });
+
+    it("ranks full address rules with the others, by list order", () => {
+      const pullRequests: Rule = {
+        id: "prs",
+        type: "url",
+        pattern: "^https://github\\.com/[^/]+/[^/]+/pull/",
+        enabled: true,
+      };
+      const github = rule({ id: "gh", pattern: "github.com" });
+
+      expect(
+        compileRules([pullRequests, github]).match(
+          "https://github.com/org/repo/pull/1",
+        )?.key,
+      ).toBe("rule:prs");
+      expect(
+        compileRules([github, pullRequests]).match(
+          "https://github.com/org/repo/pull/1",
+        )?.key,
+      ).toBe("rule:gh");
+    });
+  });
+
   it("ignores disabled regex rules", () => {
     const compiled = compileRules([
       { id: "google", type: "regex", pattern: "google", enabled: false },

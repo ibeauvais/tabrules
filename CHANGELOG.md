@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 - "Close duplicate tabs" option per rule: when a page opens in a group where
   it is already open, the older tab is closed. Off by default, and no new
   permission is required.
+- "Full address" rules: regular expressions tested against the whole address,
+  path included, case-sensitive. They also group local files (`file://`), with
+  no new permission and no access to the files themselves.
 
 ### Fixed
 

@@ -20,6 +20,7 @@ Copy these fields into the Chrome Web Store developer dashboard.
 >
 > • Exact hostname rules: "github.com" puts every GitHub tab in one group.
 > • Regular expression rules: "(^|\.)google\.com$" groups google.com and all its subdomains.
+> • Full address rules: match the path too, for example "^https://github\.com/my-org/", and group local files such as "^file:///Users/me/notes/".
 > • A "*" rule groups every other site by hostname.
 > • Priority: rules are checked from top to bottom and the first match wins. Reorder them in one click.
 > • Choose a title and a color for each group.
@@ -55,11 +56,11 @@ Copy these fields into the Chrome Web Store developer dashboard.
 
 **Permission justifications:**
 
-| Permission  | Justification                                                                                                                                                                                                                                                                                                           |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tabs`      | Read the address of each tab to compare its hostname with the user's rules and decide which group it belongs to. When the user enables "Close duplicate tabs" on a rule, compare full addresses within that group and close the older duplicate tab. Addresses are used in memory only and never stored or transmitted. |
-| `tabGroups` | Create tab groups, set their title and color, and add or remove tabs from the groups the extension manages.                                                                                                                                                                                                             |
-| `storage`   | Save the user's rules on the device (`chrome.storage.local`) and remember which groups the extension created during the browser session (`chrome.storage.session`).                                                                                                                                                     |
+| Permission  | Justification                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tabs`      | Read the address of each tab to compare its hostname with the user's rules and decide which group it belongs to. For "Full address" rules, compare the whole address, including the path of local files. When the user enables "Close duplicate tabs" on a rule, compare full addresses within that group and close the older duplicate tab. Addresses are used in memory only and never stored or transmitted. |
+| `tabGroups` | Create tab groups, set their title and color, and add or remove tabs from the groups the extension manages.                                                                                                                                                                                                                                                                                                     |
+| `storage`   | Save the user's rules on the device (`chrome.storage.local`) and remember which groups the extension created during the browser session (`chrome.storage.session`).                                                                                                                                                                                                                                             |
 
 **Remote code:** No, I am not using remote code. All code is packaged in the extension, and the content security policy forbids loading anything else.
 

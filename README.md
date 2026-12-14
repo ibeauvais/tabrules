@@ -31,11 +31,12 @@ Private and auditable:
 
 Click the TabRules icon, then **Manage rules**.
 
-| Match              | Example               | Groups                                   |
-| ------------------ | --------------------- | ---------------------------------------- |
-| Exact hostname     | `github.com`          | `github.com` only, not `gist.github.com` |
-| Regular expression | `(^\|\.)google\.com$` | `google.com`, `mail.google.com`, …       |
-| Exact hostname     | `*`                   | Every other site, one group per hostname |
+| Match                | Example               | Groups                                   |
+| -------------------- | --------------------- | ---------------------------------------- |
+| Exact hostname       | `github.com`          | `github.com` only, not `gist.github.com` |
+| Regular expression   | `(^\|\.)google\.com$` | `google.com`, `mail.google.com`, …       |
+| Full address (regex) | `^file:///Users/me/`  | Every local file in that folder          |
+| Exact hostname       | `*`                   | Every other site, one group per hostname |
 
 - **Priority.** Rules are checked from top to bottom: the first rule that
   matches decides the group, and the following rules are skipped. Use ↑ and ↓
@@ -44,6 +45,12 @@ Click the TabRules icon, then **Manage rules**.
 - **Regular expressions** are tested against the hostname only. Supported
   syntax: `. [ ] ( ) | * + ? {n,m} ^ $ \d \w`, lowercase only. Backreferences
   and lookarounds are not supported.
+- **Full address rules** use the same syntax, tested against the whole
+  address: scheme, hostname, path, query and `#fragment`. Upper case is
+  allowed and letters are case-sensitive. The address is tested as Chrome
+  reports it, so special characters are encoded: a space is `%20`. They are the
+  only rules that match local files (`file://`), and TabRules needs no access
+  to the files themselves for that.
 - **Close duplicate tabs**, per rule: when a page opens in a group where it is
   already open, the older tab is closed. Two tabs are duplicates when their
   addresses are identical, including the query string and the `#fragment`.
