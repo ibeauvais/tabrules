@@ -108,7 +108,7 @@ describe("parseRules", () => {
   });
 
   it("rejects an unknown rule type", () => {
-    expect(errorsOf([{ ...validRule, type: "url" }])).toEqual([
+    expect(errorsOf([{ ...validRule, type: "url-prefix" }])).toEqual([
       "rules[0].type: unknown rule type",
     ]);
   });
@@ -155,6 +155,30 @@ describe("parseRules", () => {
     expect(errorsOf([{ ...validRule, pattern }])).toEqual([
       'rules[0].pattern: must be "*" or a lowercase hostname',
     ]);
+  });
+
+  it("accepts a full address rule with upper case letters", () => {
+    const urlRule = {
+      id: "local",
+      type: "url",
+      pattern: "^file:///Users/me/",
+      groupTitle: "Local",
+      enabled: true,
+    };
+
+    expect(parseRules([urlRule])).toEqual({ ok: true, rules: [urlRule] });
+  });
+
+  it.each([
+    ["(", 'missing ")" at position 2'],
+    [
+      "a".repeat(LIMITS.maxUrlPatternLength + 1),
+      "must be at most 500 characters",
+    ],
+  ])("rejects invalid full address pattern %j", (pattern, error) => {
+    expect(
+      errorsOf([{ id: "u", type: "url", pattern, enabled: true }]),
+    ).toEqual([`rules[0].pattern: ${error}`]);
   });
 
   it("accepts a regex rule, with a title even when it looks like *", () => {

@@ -1,4 +1,8 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   catchAllRule,
@@ -206,6 +210,61 @@ describe("grouping in Chrome", () => {
         newerTabId,
       ),
     ).toBe(true);
+  });
+
+  it("groups by path with a full address rule", async () => {
+    await harness.setStorage({
+      rules: [
+        {
+          id: "docs",
+          type: "url",
+          pattern: "^http://alpha\\.test:[0-9]+/Docs/",
+          groupTitle: "Docs",
+          enabled: true,
+        },
+        catchAllRule,
+      ],
+    });
+    await harness.openTab(harness.urlFor("alpha.test", "/Docs/one"));
+    await harness.openTab(harness.urlFor("alpha.test", "/docs/two"));
+
+    await expect
+      .poll(async () => withoutColor(await harness.readGroups()), POLL_OPTIONS)
+      .toEqual([
+        { title: "alpha.test", hostnames: ["alpha.test"] },
+        { title: "Docs", hostnames: ["alpha.test"] },
+      ]);
+  });
+
+  it("groups local files with a full address rule", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "tabrules-"));
+    const file = join(folder, "My Notes.html");
+    await writeFile(file, "<!doctype html><title>Notes</title>");
+    await harness.setStorage({
+      rules: [
+        {
+          id: "local",
+          type: "url",
+          pattern: "/My%20Notes\\.html$",
+          groupTitle: "Local",
+          enabled: true,
+        },
+        catchAllRule,
+      ],
+    });
+
+    await harness.openTab(pathToFileURL(file).href);
+
+    await expect
+      .poll(
+        () =>
+          harness.worker.evaluate(async () =>
+            (await chrome.tabGroups.query({})).map((group) => group.title),
+          ),
+        POLL_OPTIONS,
+      )
+      .toEqual(["Local"]);
+    await rm(folder, { recursive: true });
   });
 
   it("pauses grouping when switched off and catches up when switched on", async () => {

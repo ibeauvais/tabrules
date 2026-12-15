@@ -41,6 +41,16 @@ export interface RegexRule {
   enabled: boolean;
 }
 
-export type Rule = HostnameRule | RegexRule;
+export interface UrlRule {
+  id: string;
+  type: "url";
+  pattern: string;
+  groupTitle?: string;
+  color?: TabGroupColor;
+  closeDuplicates?: true;
+  enabled: boolean;
+}
+
+export type Rule = HostnameRule | RegexRule | UrlRule;
 
 export type RuleType = Rule["type"];

@@ -70,6 +70,35 @@ describe("options page and popup", () => {
     await page.close();
   });
 
+  it("adds a full address rule from the form, keeping upper case", async () => {
+    const page = await harness.browser.newPage();
+    await page.goto(harness.extensionUrl("ui/options/options.html"));
+
+    await page.select("#match-type", "url");
+    expect(
+      await page.$eval("#url-help", (element) =>
+        element.hasAttribute("hidden"),
+      ),
+    ).toBe(false);
+    await page.type("#pattern", "^file:///Users/Me/");
+    await page.click("#submit");
+
+    await expect
+      .poll(() => harness.readStorage("rules"), POLL_OPTIONS)
+      .toEqual([
+        {
+          id: expect.any(String) as string,
+          type: "url",
+          pattern: "^file:///Users/Me/",
+          enabled: true,
+        },
+      ]);
+    expect(
+      await page.$eval("#rules-body tr", (row) => row.textContent),
+    ).toContain("Address");
+    await page.close();
+  });
+
   it("adds a regex rule from the form", async () => {
     const page = await harness.browser.newPage();
     await page.goto(harness.extensionUrl("ui/options/options.html"));

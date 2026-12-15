@@ -1,6 +1,8 @@
 export interface HostnameRegex {
-  test(hostname: string): boolean;
+  test(input: string): boolean;
 }
+
+type LetterCase = "lowercase" | "any";
 
 export type RegexCompileResult =
   { ok: true; regex: HostnameRegex } | { ok: false; error: string };
@@ -83,7 +85,10 @@ const matchesSet = (set: CharSet, charCode: number): boolean =>
 class Parser {
   private position = 0;
 
-  constructor(private readonly source: string) {}
+  constructor(
+    private readonly source: string,
+    private readonly letterCase: LetterCase,
+  ) {}
 
   parse(): Node {
     const node = this.parseAlternation();
@@ -234,7 +239,7 @@ class Parser {
 
   private parseLiteral(): CharSet {
     const character = this.peek();
-    if (UPPERCASE.test(character)) {
+    if (this.letterCase === "lowercase" && UPPERCASE.test(character)) {
       throw this.error("use lowercase letters, hostnames are lowercase");
     }
     this.position++;
@@ -385,8 +390,8 @@ const createMatcher = (start: State): HostnameRegex => {
   };
 
   return {
-    test(hostname) {
-      const length = hostname.length;
+    test(input) {
+      const length = input.length;
       generation++;
       let current: CharState[] = [];
       if (addState(current, start, 0, length)) {
@@ -394,7 +399,7 @@ const createMatcher = (start: State): HostnameRegex => {
       }
       for (let index = 0; index < length; index++) {
         generation++;
-        const charCode = hostname.charCodeAt(index);
+        const charCode = input.charCodeAt(index);
         const next: CharState[] = [];
         let matched = false;
         for (const state of current) {
@@ -413,11 +418,16 @@ const createMatcher = (start: State): HostnameRegex => {
   };
 };
 
-export const compileHostnameRegex = (source: string): RegexCompileResult => {
+const compileRegex = (
+  source: string,
+  letterCase: LetterCase,
+): RegexCompileResult => {
   try {
     return {
       ok: true,
-      regex: createMatcher(buildAutomaton(new Parser(source).parse())),
+      regex: createMatcher(
+        buildAutomaton(new Parser(source, letterCase).parse()),
+      ),
     };
   } catch (error) {
     /* v8 ignore next 3 */
@@ -427,3 +437,9 @@ export const compileHostnameRegex = (source: string): RegexCompileResult => {
     return { ok: false, error: error.message };
   }
 };
+
+export const compileHostnameRegex = (source: string): RegexCompileResult =>
+  compileRegex(source, "lowercase");
+
+export const compileUrlRegex = (source: string): RegexCompileResult =>
+  compileRegex(source, "any");

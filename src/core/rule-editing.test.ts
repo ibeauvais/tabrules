@@ -283,6 +283,37 @@ describe("ruleFromDraft", () => {
       );
     });
 
+    it("keeps a full address pattern as written, upper case included", () => {
+      expect(
+        ruleFromDraft(
+          draft({ matchType: "url", patternInput: " ^file:///Users/Me/ " }),
+          identity,
+          [],
+        ),
+      ).toEqual({
+        ok: true,
+        rule: {
+          id: "new",
+          type: "url",
+          pattern: "^file:///Users/Me/",
+          enabled: true,
+        },
+      });
+    });
+
+    it("rejects an invalid full address pattern", () => {
+      expect(
+        ruleFromDraft(
+          draft({ matchType: "url", patternInput: "(" }),
+          identity,
+          [],
+        ),
+      ).toEqual({
+        ok: false,
+        error: 'Invalid regular expression: missing ")" at position 2.',
+      });
+    });
+
     it("rejects a duplicate regex but not an exact rule with the same text", () => {
       expect(
         ruleFromDraft(regexDraft({ patternInput: "github.com" }), identity, [

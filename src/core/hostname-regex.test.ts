@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { compileHostnameRegex, REGEX_LIMITS } from "./hostname-regex.js";
+import {
+  compileHostnameRegex,
+  compileUrlRegex,
+  REGEX_LIMITS,
+} from "./hostname-regex.js";
 
 const compile = (source: string) => {
   const result = compileHostnameRegex(source);
@@ -188,5 +192,25 @@ describe("compileHostnameRegex", () => {
   it("rejects patterns whose automaton exceeds the state limit", () => {
     expect(errorOf("((a{63}){63}){63}")).toBe("pattern is too complex");
     expect(REGEX_LIMITS.maxStates).toBe(2_000);
+  });
+});
+
+describe("compileUrlRegex", () => {
+  it("accepts upper case letters and matches them exactly", () => {
+    const result = compileUrlRegex("^file:///Users/[A-Z]");
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+
+    expect(result.regex.test("file:///Users/Me")).toBe(true);
+    expect(result.regex.test("file:///users/Me")).toBe(false);
+    expect(result.regex.test("file:///Users/me")).toBe(false);
+  });
+
+  it("rejects the same syntax errors as hostname patterns", () => {
+    expect(compileUrlRegex("(?=x)")).toEqual({
+      ok: false,
+      error: "lookarounds and named groups are not supported at position 2",
+    });
   });
 });

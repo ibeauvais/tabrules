@@ -26,6 +26,7 @@ const formTitle = requireElement("form-title", HTMLHeadingElement);
 const matchTypeSelect = requireElement("match-type", HTMLSelectElement);
 const patternLabel = requireElement("pattern-label", HTMLSpanElement);
 const regexHelp = requireElement("regex-help", HTMLParagraphElement);
+const urlHelp = requireElement("url-help", HTMLParagraphElement);
 const patternInput = requireElement("pattern", HTMLInputElement);
 const groupTitleInput = requireElement("group-title", HTMLInputElement);
 const colorSelect = requireElement("color", HTMLSelectElement);
@@ -51,8 +52,17 @@ const MAX_REPORTED_IMPORT_ERRORS = 3;
 let rules: Rule[] = [];
 let editingRuleId: string | null = null;
 
+const MATCH_TYPE_LABELS: Record<RuleType, string> = {
+  hostname: "Exact",
+  regex: "Regex",
+  url: "Address",
+};
+
+const isRuleType = (value: string): value is RuleType =>
+  Object.hasOwn(MATCH_TYPE_LABELS, value);
+
 const selectedMatchType = (): RuleType =>
-  matchTypeSelect.value === "regex" ? "regex" : "hostname";
+  isRuleType(matchTypeSelect.value) ? matchTypeSelect.value : "hostname";
 
 const persist = async (nextRules: Rule[]): Promise<void> => {
   await saveRules(nextRules);
@@ -67,19 +77,25 @@ const runListAction = (action: () => Promise<void>): void => {
   });
 };
 
+const PATTERN_PLACEHOLDERS: Record<RuleType, string> = {
+  hostname: `github.com, or ${CATCH_ALL_PATTERN} for every site`,
+  regex: "(^|\\.)google\\.com$",
+  url: "^file:///Users/me/",
+};
+
 const updateFormForMatchType = (): void => {
-  const isRegex = selectedMatchType() === "regex";
-  patternLabel.textContent = isRegex ? "Regular expression" : "Hostname";
-  patternInput.placeholder = isRegex
-    ? "(^|\\.)google\\.com$"
-    : `github.com, or ${CATCH_ALL_PATTERN} for every site`;
-  groupTitleInput.placeholder = isRegex
-    ? "Defaults to the pattern"
-    : "Defaults to the hostname";
-  regexHelp.hidden = !isRegex;
+  const matchType = selectedMatchType();
+  const isHostname = matchType === "hostname";
+  patternLabel.textContent = isHostname ? "Hostname" : "Regular expression";
+  patternInput.placeholder = PATTERN_PLACEHOLDERS[matchType];
+  groupTitleInput.placeholder = isHostname
+    ? "Defaults to the hostname"
+    : "Defaults to the pattern";
+  regexHelp.hidden = matchType !== "regex";
+  urlHelp.hidden = matchType !== "url";
 
   const isCatchAllInput =
-    !isRegex && patternInput.value.trim() === CATCH_ALL_PATTERN;
+    isHostname && patternInput.value.trim() === CATCH_ALL_PATTERN;
   groupTitleInput.disabled = isCatchAllInput;
   if (isCatchAllInput) {
     groupTitleInput.value = "";
@@ -219,7 +235,7 @@ const renderRow = (
   return createElement("tr", { className: isShadowed ? "shadowed" : "" }, [
     createElement("td", { className: "priority", text: String(index + 1) }),
     createElement("td", {}, [enabledToggle]),
-    createElement("td", { text: rule.type === "regex" ? "Regex" : "Exact" }),
+    createElement("td", { text: MATCH_TYPE_LABELS[rule.type] }),
     patternCell,
     titleCell,
     colorCell,
