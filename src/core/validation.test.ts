@@ -269,6 +269,13 @@ describe("parseRulesLenient", () => {
     });
   });
 
+  it("ignores unknown fields, written by a newer version of the extension", () => {
+    expect(parseRulesLenient([{ ...validRule, futureOption: true }])).toEqual({
+      rules: [validRule],
+      errors: [],
+    });
+  });
+
   it("keeps the first of duplicate rules", () => {
     const result = parseRulesLenient([
       validRule,

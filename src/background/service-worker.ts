@@ -30,6 +30,10 @@ const whenEnabled = (action: () => Promise<void>): void => {
     .catch(logFailure("settings_read_failed"));
 };
 
+chrome.runtime.onInstalled.addListener(() => {
+  whenEnabled(() => grouper.applyToAllTabs());
+});
+
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (changeInfo.url !== undefined) {
     whenEnabled(() => grouper.applyToTab(tabId));

@@ -33,6 +33,8 @@ const RULE_KEYS = new Set([
 
 type UnknownRecord = Record<string, unknown>;
 
+type UnknownFieldPolicy = "reject" | "ignore";
+
 export const isPlainObject = (value: unknown): value is UnknownRecord => {
   if (typeof value !== "object" || value === null) {
     return false;
@@ -77,13 +79,16 @@ const parseRuleRecord = (
   record: UnknownRecord,
   path: string,
   errors: string[],
+  unknownFields: UnknownFieldPolicy,
 ): Rule | null => {
   const errorCountBefore = errors.length;
   const { id, pattern, groupTitle, color, closeDuplicates, enabled } = record;
 
-  for (const key of Object.keys(record)) {
-    if (!RULE_KEYS.has(key)) {
-      errors.push(`${path}.${key}: unknown field`);
+  if (unknownFields === "reject") {
+    for (const key of Object.keys(record)) {
+      if (!RULE_KEYS.has(key)) {
+        errors.push(`${path}.${key}: unknown field`);
+      }
     }
   }
   if (
@@ -148,13 +153,14 @@ const parseRule = (
   value: unknown,
   path: string,
   errors: string[],
+  unknownFields: UnknownFieldPolicy,
 ): Rule | null => {
   if (!isPlainObject(value)) {
     errors.push(`${path}: must be an object`);
     return null;
   }
   if (value.type === "hostname" || value.type === "regex") {
-    return parseRuleRecord(value.type, value, path, errors);
+    return parseRuleRecord(value.type, value, path, errors, unknownFields);
   }
   errors.push(`${path}.type: unknown rule type`);
   return null;
@@ -183,7 +189,10 @@ interface CollectedRules {
   errors: string[];
 }
 
-const collectRules = (input: unknown): CollectedRules => {
+const collectRules = (
+  input: unknown,
+  unknownFields: UnknownFieldPolicy,
+): CollectedRules => {
   if (!Array.isArray(input)) {
     return { rules: [], errors: ["rules: must be an array"] };
   }
@@ -196,7 +205,7 @@ const collectRules = (input: unknown): CollectedRules => {
   const errors: string[] = [];
   const rules = input
     .map((value: unknown, index) =>
-      parseRule(value, `rules[${String(index)}]`, errors),
+      parseRule(value, `rules[${String(index)}]`, errors, unknownFields),
     )
     .filter((rule) => rule !== null);
   return { rules, errors };
@@ -208,7 +217,7 @@ const ruleIdentityKeys = (rule: Rule): string[] => [
 ];
 
 export const parseRules = (input: unknown): ParseResult => {
-  const { rules, errors } = collectRules(input);
+  const { rules, errors } = collectRules(input, "reject");
   errors.push(
     ...findDuplicates(rules, (rule) => `id "${rule.id}"`),
     ...findDuplicates(
@@ -220,7 +229,7 @@ export const parseRules = (input: unknown): ParseResult => {
 };
 
 export const parseRulesLenient = (input: unknown): CollectedRules => {
-  const { rules, errors } = collectRules(input);
+  const { rules, errors } = collectRules(input, "ignore");
   const seenKeys = new Set<string>();
   const keptRules = rules.filter((rule) => {
     const keys = ruleIdentityKeys(rule);
