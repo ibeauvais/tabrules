@@ -27,6 +27,7 @@ const RULE_KEYS = new Set([
   "pattern",
   "groupTitle",
   "color",
+  "closeDuplicates",
   "enabled",
 ]);
 
@@ -78,7 +79,7 @@ const parseRuleRecord = (
   errors: string[],
 ): Rule | null => {
   const errorCountBefore = errors.length;
-  const { id, pattern, groupTitle, color, enabled } = record;
+  const { id, pattern, groupTitle, color, closeDuplicates, enabled } = record;
 
   for (const key of Object.keys(record)) {
     if (!RULE_KEYS.has(key)) {
@@ -115,6 +116,9 @@ const parseRuleRecord = (
   if (color !== undefined && !isTabGroupColor(color)) {
     errors.push(`${path}.color: must be a Chrome tab group color`);
   }
+  if (closeDuplicates !== undefined && typeof closeDuplicates !== "boolean") {
+    errors.push(`${path}.closeDuplicates: must be a boolean`);
+  }
   if (typeof enabled !== "boolean") {
     errors.push(`${path}.enabled: must be a boolean`);
   }
@@ -133,6 +137,9 @@ const parseRuleRecord = (
   }
   if (isTabGroupColor(color)) {
     rule.color = color;
+  }
+  if (closeDuplicates === true) {
+    rule.closeDuplicates = true;
   }
   return rule;
 };

@@ -4,6 +4,7 @@ export interface GroupTarget {
   key: string;
   title: string;
   color?: TabGroupColor;
+  closeDuplicates?: true;
 }
 
 export interface RankedRule<R extends Rule> {
@@ -30,10 +31,13 @@ export const candidate = (
   { rule, priority }: RankedRule<Rule>,
   key: string,
   title: string,
-): Candidate => ({
-  priority,
-  target:
-    rule.color === undefined
-      ? { key, title }
-      : { key, title, color: rule.color },
-});
+): Candidate => {
+  const target: GroupTarget = { key, title };
+  if (rule.color !== undefined) {
+    target.color = rule.color;
+  }
+  if (rule.closeDuplicates) {
+    target.closeDuplicates = true;
+  }
+  return { priority, target };
+};

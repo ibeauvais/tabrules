@@ -277,6 +277,105 @@ describe("createGrouper", () => {
     expect(browser.tabs.get(2)?.groupId).toBe(browser.tabs.get(1)?.groupId);
   });
 
+  describe("close duplicates option", () => {
+    beforeEach(() => {
+      rules = compileRules([
+        rule({ id: "gh", pattern: "github.com", closeDuplicates: true }),
+        rule({ id: "gl", pattern: "gitlab.com" }),
+      ]);
+    });
+
+    it("closes the older tab when a tab with the same URL joins the group", async () => {
+      browser.addTab({ id: 1, url: "https://github.com/a" });
+      await grouper.applyToTab(1);
+      browser.addTab({ id: 2, url: "https://github.com/a" });
+
+      await grouper.applyToTab(2);
+
+      expect(browser.tabs.has(1)).toBe(false);
+      expect(browser.groupOf(2)?.title).toBe("github.com");
+      expect(browser.calls.at(-1)).toBe("closeTabs 1");
+    });
+
+    it("closes the older tab when a tab in the group navigates to the same URL", async () => {
+      browser
+        .addTab({ id: 1, url: "https://github.com/a" })
+        .addTab({ id: 2, url: "https://github.com/b" });
+      await grouper.applyToAllTabs();
+
+      const tab = browser.tabs.get(2);
+      if (tab) tab.url = "https://github.com/a";
+      await grouper.applyToTab(2);
+
+      expect([...browser.tabs.keys()]).toEqual([2]);
+    });
+
+    it("keeps the most recent tab among duplicates grouped together", async () => {
+      browser
+        .addTab({ id: 3, url: "https://github.com/a" })
+        .addTab({ id: 1, url: "https://github.com/a" })
+        .addTab({ id: 2, url: "https://github.com/b" });
+
+      await grouper.applyToAllTabs();
+
+      expect([...browser.tabs.keys()].sort()).toEqual([2, 3]);
+    });
+
+    it("keeps tabs with different URLs, even on the same page", async () => {
+      browser
+        .addTab({ id: 1, url: "https://github.com/a" })
+        .addTab({ id: 2, url: "https://github.com/a?tab=2" })
+        .addTab({ id: 3, url: "https://github.com/a#readme" });
+
+      await grouper.applyToAllTabs();
+
+      expect(browser.tabs.size).toBe(3);
+      expect(browser.calls).not.toContainEqual(
+        expect.stringMatching(/^closeTabs/),
+      );
+    });
+
+    it("keeps duplicates in groups without the option", async () => {
+      browser
+        .addTab({ id: 1, url: "https://gitlab.com/a" })
+        .addTab({ id: 2, url: "https://gitlab.com/a" });
+
+      await grouper.applyToAllTabs();
+
+      expect(browser.tabs.size).toBe(2);
+      expect(browser.reads).not.toContainEqual(
+        expect.stringMatching(/^listGroupTabs/),
+      );
+    });
+
+    it("never closes a duplicate outside the group", async () => {
+      browser
+        .addTab({ id: 1, url: "https://github.com/a", windowId: 2 })
+        .addTab({ id: 2, url: "https://github.com/a", groupId: 50 })
+        .addGroup(50, { windowId: 1, title: "Mine" })
+        .addTab({ id: 3, url: "https://github.com/a" });
+
+      await grouper.applyToTab(3);
+
+      expect(browser.tabs.size).toBe(3);
+    });
+
+    it("ignores a duplicate closed by the user meanwhile", async () => {
+      browser
+        .addTab({ id: 1, url: "https://github.com/a" })
+        .addTab({ id: 2, url: "https://github.com/a" });
+      browser.closeTabs = () => {
+        throw new Error("No tab with id: 1.");
+      };
+
+      await grouper.applyToAllTabs();
+
+      expect(console.warn).toHaveBeenCalledWith(
+        JSON.stringify({ level: "warn", event: "tab_closed_during_grouping" }),
+      );
+    });
+  });
+
   it("keeps grouping other buckets when one fails, then reports every failure", async () => {
     browser
       .addTab({ id: 1, url: "https://github.com/" })

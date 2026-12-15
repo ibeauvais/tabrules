@@ -27,6 +27,7 @@ export interface HostnameRule {
   pattern: string;
   groupTitle?: string;
   color?: TabGroupColor;
+  closeDuplicates?: true;
   enabled: boolean;
 }
 
@@ -36,6 +37,7 @@ export interface RegexRule {
   pattern: string;
   groupTitle?: string;
   color?: TabGroupColor;
+  closeDuplicates?: true;
   enabled: boolean;
 }
 

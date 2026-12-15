@@ -23,6 +23,7 @@ Copy these fields into the Chrome Web Store developer dashboard.
 > • A "*" rule groups every other site by hostname.
 > • Priority: rules are checked from top to bottom and the first match wins. Reorder them in one click.
 > • Choose a title and a color for each group.
+> • Optionally close duplicate tabs: when a page opens again in the same group, the older tab is closed.
 > • Groups you create yourself are never touched.
 > • Pause grouping at any time from the toolbar.
 > • Import and export your rules as a JSON file.
@@ -54,11 +55,11 @@ Copy these fields into the Chrome Web Store developer dashboard.
 
 **Permission justifications:**
 
-| Permission  | Justification                                                                                                                                                                       |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tabs`      | Read the address of each tab to compare its hostname with the user's rules and decide which group it belongs to. Addresses are used in memory only and never stored or transmitted. |
-| `tabGroups` | Create tab groups, set their title and color, and add or remove tabs from the groups the extension manages.                                                                         |
-| `storage`   | Save the user's rules on the device (`chrome.storage.local`) and remember which groups the extension created during the browser session (`chrome.storage.session`).                 |
+| Permission  | Justification                                                                                                                                                                                                                                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tabs`      | Read the address of each tab to compare its hostname with the user's rules and decide which group it belongs to. When the user enables "Close duplicate tabs" on a rule, compare full addresses within that group and close the older duplicate tab. Addresses are used in memory only and never stored or transmitted. |
+| `tabGroups` | Create tab groups, set their title and color, and add or remove tabs from the groups the extension manages.                                                                                                                                                                                                             |
+| `storage`   | Save the user's rules on the device (`chrome.storage.local`) and remember which groups the extension created during the browser session (`chrome.storage.session`).                                                                                                                                                     |
 
 **Remote code:** No, I am not using remote code. All code is packaged in the extension, and the content security policy forbids loading anything else.
 

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- "Close duplicate tabs" option per rule: when a page opens in a group where
+  it is already open, the older tab is closed. Off by default, and no new
+  permission is required.
+
 ## [1.0.0] - 2026-11-09
 
 ### Added

@@ -39,6 +39,37 @@ describe("options page and popup", () => {
     await page.close();
   });
 
+  it("saves the close duplicates option from the form", async () => {
+    const page = await harness.browser.newPage();
+    await page.goto(harness.extensionUrl("ui/options/options.html"));
+
+    await page.type("#pattern", "alpha.test");
+    await page.click("#close-duplicates");
+    await page.click("#submit");
+
+    await expect
+      .poll(() => harness.readStorage("rules"), POLL_OPTIONS)
+      .toEqual([
+        {
+          id: expect.any(String) as string,
+          type: "hostname",
+          pattern: "alpha.test",
+          closeDuplicates: true,
+          enabled: true,
+        },
+      ]);
+    expect(
+      await page.$eval("#rules-body tr", (row) => row.textContent),
+    ).toContain("Closed");
+    expect(
+      await page.$eval(
+        "#close-duplicates",
+        (input) => (input as HTMLInputElement).checked,
+      ),
+    ).toBe(false);
+    await page.close();
+  });
+
   it("adds a regex rule from the form", async () => {
     const page = await harness.browser.newPage();
     await page.goto(harness.extensionUrl("ui/options/options.html"));

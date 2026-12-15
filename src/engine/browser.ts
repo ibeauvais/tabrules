@@ -18,6 +18,8 @@ export interface GroupProperties {
 export interface BrowserTabs {
   getTab(tabId: number): Promise<TabInfo | null>;
   listTabs(): Promise<TabInfo[]>;
+  listGroupTabs(groupId: number): Promise<TabInfo[]>;
+  closeTabs(tabIds: number[]): Promise<void>;
   addToGroup(tabIds: number[], groupId: number): Promise<void>;
   createGroup(tabIds: number[], windowId: number): Promise<number>;
   ungroup(tabIds: number[]): Promise<void>;

@@ -38,6 +38,35 @@ describe("parseRules", () => {
     });
   });
 
+  it("keeps closeDuplicates when true and drops it when false", () => {
+    expect(
+      parseRules([
+        { ...validRule, closeDuplicates: true },
+        {
+          ...validRule,
+          id: "gl",
+          pattern: "gitlab.com",
+          closeDuplicates: false,
+        },
+      ]),
+    ).toEqual({
+      ok: true,
+      rules: [
+        { ...validRule, closeDuplicates: true },
+        { ...validRule, id: "gl", pattern: "gitlab.com" },
+      ],
+    });
+  });
+
+  it.each([1, "true", null])(
+    "rejects a non-boolean closeDuplicates %j",
+    (closeDuplicates) => {
+      expect(errorsOf([{ ...validRule, closeDuplicates }])).toEqual([
+        "rules[0].closeDuplicates: must be a boolean",
+      ]);
+    },
+  );
+
   it("accepts an empty list", () => {
     expect(parseRules([])).toEqual({ ok: true, rules: [] });
   });
