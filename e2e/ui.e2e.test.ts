@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
+  catchAllRule,
   launchHarness,
   POLL_OPTIONS,
   waitFor,
@@ -214,6 +215,58 @@ describe("options page and popup", () => {
       await page.$eval("#form-error", (element) => element.textContent),
     ).toContain("Enter a hostname");
     expect(await harness.readStorage("rules")).toBeUndefined();
+    await page.close();
+  });
+
+  it("regroups tabs moved out of their group from the popup", async () => {
+    await harness.setStorage({ rules: [catchAllRule] });
+    await harness.openTab(harness.urlFor("alpha.test"));
+    await harness.openTab(harness.urlFor("beta.test"));
+    await harness.waitForGroups((groups) => groups.length === 2);
+    await harness.worker.evaluate(async () => {
+      const tabs = await chrome.tabs.query({ url: "http://*.test/*" });
+      const [first, ...rest] = tabs.flatMap((tab) => tab.id ?? []);
+      if (first !== undefined) {
+        await chrome.tabs.ungroup([first, ...rest]);
+      }
+    });
+    await harness.waitForGroups((groups) => groups.length === 0);
+    const page = await harness.browser.newPage();
+    await page.goto(harness.extensionUrl("ui/popup/popup.html"));
+    await page.waitForFunction(
+      () =>
+        document.querySelector<HTMLButtonElement>("#regroup")?.disabled ===
+        false,
+    );
+
+    await page.click("#regroup");
+
+    await expect
+      .poll(async () => withoutColor(await harness.readGroups()), POLL_OPTIONS)
+      .toEqual([
+        { title: "alpha.test", hostnames: ["alpha.test"] },
+        { title: "beta.test", hostnames: ["beta.test"] },
+      ]);
+    await page.waitForFunction(
+      () => document.querySelector("#regroup")?.textContent === "Done",
+    );
+    await page.close();
+  });
+
+  it("disables the regroup button while grouping is paused", async () => {
+    await harness.setStorage({ enabled: false });
+    const page = await harness.browser.newPage();
+    await page.goto(harness.extensionUrl("ui/popup/popup.html"));
+    await page.waitForFunction(
+      () => document.querySelector("#summary")?.textContent !== "",
+    );
+
+    expect(
+      await page.$eval(
+        "#regroup",
+        (button) => (button as HTMLButtonElement).disabled,
+      ),
+    ).toBe(true);
     await page.close();
   });
 

@@ -58,6 +58,8 @@ Click the TabRules icon, then **Manage rules**.
   extension closes a tab without the "Leave site?" prompt, so unsaved changes
   in the older tab are lost.
 - **Pause** grouping at any time with the switch in the popup.
+- **Regroup tabs now** from the popup applies the rules to every open tab, for
+  example after moving tabs out of their groups by hand.
 - **Back up or share** your rules with **Export** and **Import**.
 
 ## Privacy and security
