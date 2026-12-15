@@ -12,6 +12,11 @@
   cursor: pointer;
 }
 
+.popup-actions {
+  display: grid;
+  gap: 8px;
+}
+
 .popup button {
   width: 100%;
   justify-content: center;

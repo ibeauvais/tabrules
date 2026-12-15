@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format follows
 - "Full address" rules: regular expressions tested against the whole address,
   path included, case-sensitive. They also group local files (`file://`), with
   no new permission and no access to the files themselves.
+- "Regroup tabs now" button in the popup, to apply the rules to every open tab
+  on demand.
 
 ### Fixed
 

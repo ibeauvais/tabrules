@@ -2,6 +2,7 @@ import { createGrouper } from "../engine/grouper.js";
 import { errorMessage, log } from "../engine/log.js";
 import { createManagedGroups } from "../engine/managed-groups.js";
 import { createEnabledFlag, createRulesCache } from "../engine/rules-cache.js";
+import { isRegroupMessage, type RegroupResponse } from "../shared/messages.js";
 import { STORAGE_KEYS } from "../shared/storage-keys.js";
 import { chromeTabs, createStorageStore } from "./chrome-adapter.js";
 
@@ -33,6 +34,27 @@ const whenEnabled = (action: () => Promise<void>): void => {
 chrome.runtime.onInstalled.addListener(() => {
   whenEnabled(() => grouper.applyToAllTabs());
 });
+
+chrome.runtime.onMessage.addListener(
+  (message, sender, sendResponse: (response: RegroupResponse) => void) => {
+    if (sender.id !== chrome.runtime.id || !isRegroupMessage(message)) {
+      return false;
+    }
+    enabledFlag
+      .get()
+      .then(async (enabled) => {
+        if (enabled) {
+          await grouper.applyToAllTabs();
+        }
+        sendResponse({ regrouped: enabled });
+      })
+      .catch((error: unknown) => {
+        logFailure("regroup_failed")(error);
+        sendResponse({ regrouped: false });
+      });
+    return true;
+  },
+);
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (changeInfo.url !== undefined) {
