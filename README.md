@@ -78,14 +78,14 @@ attestation. The package is reproducible: rebuilding a tag gives the same bytes.
 
 ```sh
 # 1. Check that GitHub Actions built the downloaded zip from this repository
-gh attestation verify tabrules-1.0.0.zip --repo ibeauvais/tabrules
+gh attestation verify tabrules-1.1.0.zip --repo ibeauvais/tabrules
 
 # 2. Rebuild it yourself and compare the checksums
 git clone https://github.com/ibeauvais/tabrules && cd tabrules
-git checkout v1.0.0
+git checkout v1.1.0
 asdf install && npm ci
 npm run package
-cat release/tabrules-1.0.0.zip.sha256   # must match the published checksum
+cat release/tabrules-1.1.0.zip.sha256   # must match the published checksum
 ```
 
 To compare with the extension installed from the Chrome Web Store, unzip the
